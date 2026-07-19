@@ -1,7 +1,9 @@
 package com.freshmart.marketing.controller;
 
+import com.freshmart.common.Result;
 import com.freshmart.marketing.dto.CreateCouponDTO;
 import com.freshmart.marketing.dto.GrabCouponRequestDTO;
+import com.freshmart.marketing.dto.GrabResult;
 import com.freshmart.marketing.dto.UpdateCouponDTO;
 import com.freshmart.marketing.entity.Coupon;
 import com.freshmart.marketing.service.CouponService;
@@ -10,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,50 +25,31 @@ public class CouponController {
 
     // ==================== 用户端 ====================
 
-    /** 抢优惠券 — 高并发: Redisson 分布式锁 + Redis 原子 DECR */
     @PostMapping("/grab")
-    public Map<String, Object> grab(@RequestBody GrabCouponRequestDTO dto) {
+    public Result<GrabResult> grab(@RequestBody GrabCouponRequestDTO dto) {
         log.info("用户 {} 抢优惠券 {}", dto.getUserId(), dto.getCouponId());
-
-        CouponService.GrabResult result = couponService.grabCoupon(dto.getUserId(), dto.getCouponId());
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", result.isSuccess() ? 200 : 500);
-        response.put("message", result.getMessage());
-        response.put("data", result);
-        return response;
+        GrabResult result = couponService.grabCoupon(dto.getUserId(), dto.getCouponId());
+        return new Result<>(result.isSuccess() ? 200 : 500, result.getMessage(), result);
     }
 
-    /** 查询用户已领取的优惠券 */
     @GetMapping("/user/{userId}")
-    public Map<String, Object> userCoupons(@PathVariable Long userId) {
-        List<Map<String, Object>> coupons = couponService.getUserCoupons(userId);
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", coupons);
-        response.put("count", coupons.size());
-        return response;
+    public Result<List<Map<String, Object>>> userCoupons(@PathVariable Long userId) {
+        return Result.ok(couponService.getUserCoupons(userId));
     }
 
-    /** 查询所有可用优惠券 */
     @GetMapping
-    public Map<String, Object> listAvailable() {
+    public Result<List<Coupon>> listAvailable() {
         List<Coupon> coupons = couponService.list(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Coupon>()
                         .eq(Coupon::getStatus, 1)
-                        .gt(Coupon::getRemainingCount, 0)
-        );
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", coupons);
-        return response;
+                        .gt(Coupon::getRemainingCount, 0));
+        return Result.ok(coupons);
     }
 
     // ==================== 管理端 ====================
 
-    /** 创建优惠券 */
     @PostMapping("/admin")
-    public Map<String, Object> create(@RequestBody CreateCouponDTO dto) {
+    public Result<Coupon> create(@RequestBody CreateCouponDTO dto) {
         Coupon coupon = new Coupon();
         coupon.setName(dto.getName());
         coupon.setType(dto.getType());
@@ -77,18 +59,11 @@ public class CouponController {
         coupon.setPerUserLimit(dto.getPerUserLimit());
         if (dto.getStartTime() != null) coupon.setStartTime(LocalDateTime.parse(dto.getStartTime()));
         if (dto.getEndTime() != null) coupon.setEndTime(LocalDateTime.parse(dto.getEndTime()));
-
-        Coupon created = couponService.createCoupon(coupon);
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "优惠券创建成功");
-        response.put("data", created);
-        return response;
+        return Result.ok("优惠券创建成功", couponService.createCoupon(coupon));
     }
 
-    /** 更新优惠券（修改后自动同步 Redis） */
     @PutMapping("/admin/{id}")
-    public Map<String, Object> update(@PathVariable Long id, @RequestBody UpdateCouponDTO dto) {
+    public Result<Void> update(@PathVariable Long id, @RequestBody UpdateCouponDTO dto) {
         Coupon coupon = new Coupon();
         coupon.setId(id);
         coupon.setName(dto.getName());
@@ -98,56 +73,30 @@ public class CouponController {
         coupon.setRemainingCount(dto.getRemainingCount());
         coupon.setPerUserLimit(dto.getPerUserLimit());
         coupon.setStatus(dto.getStatus());
-
         boolean updated = couponService.updateCoupon(coupon);
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", updated ? 200 : 500);
-        response.put("message", updated ? "更新成功" : "更新失败");
-        return response;
+        return updated ? Result.ok("更新成功", null) : Result.fail("更新失败");
     }
 
-    /** 删除优惠券 */
     @DeleteMapping("/admin/{id}")
-    public Map<String, Object> delete(@PathVariable Long id) {
+    public Result<Void> delete(@PathVariable Long id) {
         couponService.deleteCoupon(id);
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "删除成功");
-        return response;
+        return Result.ok("删除成功", null);
     }
 
-    /** 手动同步单张优惠券到 Redis */
     @PostMapping("/admin/sync/{id}")
-    public Map<String, Object> sync(@PathVariable Long id) {
+    public Result<Void> sync(@PathVariable Long id) {
         Coupon coupon = couponService.getById(id);
-        if (coupon == null) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("code", 404);
-            response.put("message", "优惠券不存在");
-            return response;
-        }
+        if (coupon == null) return Result.notFound("优惠券不存在");
         couponService.syncToRedis(coupon);
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "同步成功");
-        return response;
+        return Result.ok("同步成功", null);
     }
 
-    /** 重新预热全部优惠券 */
     @PostMapping("/admin/reload")
-    public Map<String, Object> reload() {
+    public Result<Void> reload() {
         List<Coupon> coupons = couponService.list(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Coupon>()
-                        .eq(Coupon::getStatus, 1)
-        );
-        int count = 0;
-        for (Coupon c : coupons) {
-            couponService.syncToRedis(c);
-            count++;
-        }
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "已重新加载 " + count + " 张优惠券");
-        return response;
+                        .eq(Coupon::getStatus, 1));
+        for (Coupon c : coupons) couponService.syncToRedis(c);
+        return Result.ok("已重新加载 " + coupons.size() + " 张优惠券", null);
     }
 }

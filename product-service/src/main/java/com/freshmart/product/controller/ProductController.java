@@ -1,5 +1,6 @@
 package com.freshmart.product.controller;
 
+import com.freshmart.common.Result;
 import com.freshmart.product.entity.Product;
 import com.freshmart.product.service.ProductQueryService;
 import com.freshmart.product.service.ProductService;
@@ -14,30 +15,27 @@ public class ProductController {
     private final ProductService productService;
     private final ProductQueryService productQueryService;
 
-    /** 新增商品 → Canal 监听 binlog → Kafka → 消费者刷新缓存 */
     @PostMapping
-    public String addProduct(@RequestBody Product product) {
+    public Result<Void> addProduct(@RequestBody Product product) {
         productService.save(product);
-        return "商品上架成功 id=" + product.getId();
+        return Result.ok("商品上架成功 id=" + product.getId(), null);
     }
 
-    /** 更新商品 → Canal 监听 binlog → 删除缓存 */
     @PutMapping
-    public String updateProduct(@RequestBody Product product) {
+    public Result<Void> updateProduct(@RequestBody Product product) {
         productService.updateById(product);
-        return "商品更新成功";
+        return Result.ok("商品更新成功", null);
     }
 
-    /** 删除商品 → Canal 监听 binlog → 删除缓存 */
     @DeleteMapping("/{id}")
-    public String deleteProduct(@PathVariable Long id) {
+    public Result<Void> deleteProduct(@PathVariable Long id) {
         productService.removeById(id);
-        return "商品下架成功";
+        return Result.ok("商品下架成功", null);
     }
 
-    /** 查询商品（Read-through 缓存） */
     @GetMapping("/{id}")
-    public Product getProduct(@PathVariable Long id) {
-        return productQueryService.getProduct(id);
+    public Result<Product> getProduct(@PathVariable Long id) {
+        Product product = productQueryService.getProduct(id);
+        return product != null ? Result.ok(product) : Result.notFound("商品不存在");
     }
 }

@@ -1,7 +1,8 @@
 package com.freshmart.marketing.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.freshmart.marketing.dto.GrabResult;
 import com.freshmart.marketing.entity.Coupon;
 import com.freshmart.marketing.entity.UserCoupon;
 import com.freshmart.marketing.mapper.CouponMapper;
@@ -124,8 +125,8 @@ public class CouponService extends ServiceImpl<CouponMapper, Coupon> {
                 uc.setCouponName(couponName);
                 uc.setStatus(0);
                 userCouponMapper.insert(uc);
-                com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Coupon> uw =
-                        new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Coupon>()
+                LambdaUpdateWrapper<Coupon> uw =
+                        new LambdaUpdateWrapper<Coupon>()
                                 .eq(Coupon::getId, couponId)
                                 .setSql("remaining_count = remaining_count - 1");
                 couponMapper.update(null, uw);
@@ -209,25 +210,5 @@ public class CouponService extends ServiceImpl<CouponMapper, Coupon> {
             }
         }
         return result;
-    }
-
-    // ==================== 结果 DTO ====================
-
-    @lombok.Data
-    @lombok.AllArgsConstructor
-    @lombok.NoArgsConstructor
-    public static class GrabResult {
-        private boolean success;
-        private Long couponId;
-        private Long remaining;
-        private String message;
-
-        public static GrabResult success(Long id, Long remaining) {
-            return new GrabResult(true, id, remaining, "领取成功");
-        }
-
-        public static GrabResult fail(String msg) {
-            return new GrabResult(false, null, null, msg);
-        }
     }
 }

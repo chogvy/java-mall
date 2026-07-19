@@ -18,6 +18,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>common-service</module>
         <module>product-service</module>
         <module>order-service</module>
         <module>payment-service</module>
