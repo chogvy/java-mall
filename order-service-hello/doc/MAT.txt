@@ -1,7 +1,0 @@
-1. 设置jvm 参数
-
--Xmx60m
--XX:+HeapDumpOnOutOfMemoryError
--XX:HeapDumpPath=/Users/caogui/Desktop/tmp/heapdump.hprof
-
-2. 在MAT工具中打开 /Users/caogui/Desktop/tmp/heapdump.hprof 文件
