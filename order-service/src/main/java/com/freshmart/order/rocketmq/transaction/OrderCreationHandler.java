@@ -20,9 +20,14 @@ public class OrderCreationHandler implements TransactionHandler {
     public String getBizType() { return RocketMQConstant.BIZ_TYPE_ORDER_CREATION; }
 
     @Override
-    public RocketMQLocalTransactionState executeLocalTransaction(Message msg, TransactionMessageDTO messageDTO, Object arg) {
+    public RocketMQLocalTransactionState executeLocalTransaction(
+            Message msg, TransactionMessageDTO messageDTO, Object arg) {
+
         OrderDTO orderDTO = (OrderDTO) arg;
-        log.info("执行下单本地事务: transactionId={}, orderNo={}", messageDTO.getTransactionId(), messageDTO.getOrderNo());
+        log.info("执行下单本地事务: transactionId={}, orderNo={}",
+                messageDTO.getTransactionId(),
+                messageDTO.getOrderNo());
+
         try {
             boolean success = transactionMessageService.processOrderCreation(messageDTO, orderDTO);
             if (success) {

@@ -1,12 +1,15 @@
 package com.freshmart.payment.controller;
 
 import com.freshmart.payment.service.PaymentService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 
@@ -16,15 +19,22 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(PaymentController.class)
+@ExtendWith(MockitoExtension.class)
 @DisplayName("支付控制器单元测试")
 class PaymentControllerTest {
 
-    @Autowired
+    @Mock
+    private PaymentService paymentService;
+
+    @InjectMocks
+    private PaymentController controller;
+
     private MockMvc mockMvc;
 
-    @MockBean
-    private PaymentService paymentService;
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+    }
 
     @Test
     @DisplayName("POST /api/payments/pay — 支付成功")
@@ -44,8 +54,8 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/payments/pay — 支付业务异常（余额不足）返回降级结果")
-    void pay_withInsufficientBalance_shouldReturnFallback() throws Exception {
+    @DisplayName("POST /api/payments/pay — 支付业务异常返回降级结果")
+    void pay_withException_shouldReturnFallback() throws Exception {
         when(paymentService.processPayment(anyLong(), any(BigDecimal.class)))
                 .thenThrow(new RuntimeException("支付失败，余额不足"));
 

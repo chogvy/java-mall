@@ -4,7 +4,9 @@ spring:
   cloud:
     nacos:
       discovery:
-        enabled: false
+        server-addr: localhost:8848
+        username: nacos
+        password: nacos
     sentinel:
       transport:
         dashboard: localhost:8080

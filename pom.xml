@@ -131,22 +131,11 @@
                 <version>${netty.version}</version>
             </dependency>
 
-            <!-- OpenFeign（portal-service 调用其他微服务） -->
-            <dependency>
-                <groupId>org.springframework.cloud</groupId>
-                <artifactId>spring-cloud-starter-openfeign</artifactId>
-            </dependency>
-
-            <!-- LoadBalancer（Feign + Nacos 需要，Spring Cloud 2021.x 替代 Ribbon） -->
-            <dependency>
-                <groupId>org.springframework.cloud</groupId>
-                <artifactId>spring-cloud-starter-loadbalancer</artifactId>
-            </dependency>
-
             <!-- Nacos 服务发现 -->
             <dependency>
                 <groupId>com.alibaba.cloud</groupId>
                 <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

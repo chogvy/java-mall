@@ -9,39 +9,44 @@ import org.flowable.task.api.Task;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Date;
-import java.util.List;
 
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(RefundController.class)
+@ExtendWith(MockitoExtension.class)
 @DisplayName("退款控制器单元测试")
 class RefundControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockBean
+    @Mock
     private RefundService refundService;
 
+    @InjectMocks
+    private RefundController controller;
+
+    private MockMvc mockMvc;
+    private ObjectMapper objectMapper;
     private StartRefundDTO startRefundDTO;
     private CompleteTaskDTO completeTaskDTO;
 
     @BeforeEach
     void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        objectMapper = new ObjectMapper();
+
         startRefundDTO = new StartRefundDTO();
         startRefundDTO.setUserId(1001L);
         startRefundDTO.setOrderNo("ORD1234567890abcd");
@@ -55,14 +60,6 @@ class RefundControllerTest {
         completeTaskDTO.setComment("同意退款");
     }
 
-    private String toJson(Object obj) {
-        try {
-            return new ObjectMapper().writeValueAsString(obj);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     @Test
     @DisplayName("POST /api/refunds/apply — 发起退款成功")
     void applyRefund_shouldReturnProcessInstanceId() throws Exception {
@@ -71,7 +68,7 @@ class RefundControllerTest {
 
         mockMvc.perform(post("/api/refunds/apply")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(toJson(startRefundDTO)))
+                        .content(objectMapper.writeValueAsString(startRefundDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.message").value("退款申请已提交"))
@@ -83,7 +80,6 @@ class RefundControllerTest {
     @Test
     @DisplayName("GET /api/refunds/tasks/{assignee} — 查询待办任务")
     void getTasks_shouldReturnTaskList() throws Exception {
-        // Flowable Task 是接口，使用 mock
         Task mockTask = mock(Task.class);
         when(mockTask.getId()).thenReturn("task-001");
         when(mockTask.getName()).thenReturn("审批退款");
@@ -121,7 +117,7 @@ class RefundControllerTest {
 
         mockMvc.perform(post("/api/refunds/complete")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(toJson(completeTaskDTO)))
+                        .content(objectMapper.writeValueAsString(completeTaskDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.message").value("任务完成"));
@@ -137,7 +133,7 @@ class RefundControllerTest {
 
         mockMvc.perform(post("/api/refunds/complete")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(toJson(completeTaskDTO)))
+                        .content(objectMapper.writeValueAsString(completeTaskDTO)))
                 .andExpect(status().is5xxServerError());
     }
 
