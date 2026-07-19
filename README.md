@@ -14,6 +14,7 @@ javaMall
 ├── logistics-server      # 物流网关 — Netty TCP Server 接收骑手位置上报
 ├── logistics-simulator   # 骑手模拟器 — Netty TCP Client 模拟位置上报
 ├── notification-service  # 通知服务 — Freemarker 订单邮件 + Velocity 电子发票
+├── marketing-service     # 营销服务 — Redisson 分布式锁 + 高并发抢优惠券
 ├── doc/sql/              # 数据库初始化 SQL 脚本
 └── data/                 # 内嵌数据库文件
 ```
@@ -134,12 +135,26 @@ javaMall
   - 消费 `payment-topic` → Velocity 渲染电子发票
   - 模板文件：`order-confirmation.ftl`、`invoice.vm`
 
+### 8. 营销服务 (marketing-service)
+
+- **端口**: `8016`
+- **中间件**: MySQL、Redis、Redisson
+- **数据库**: `freshmart_marketing`
+- **核心功能**:
+  - **高并发抢优惠券**：Redisson 分布式锁 + Redis 原子 DECR
+  - **启动预热**：`CommandLineRunner` 自动加载优惠券模板到 Redis
+  - **防超卖**：分布式锁 + Redis 库存扣减，保证不超发
+  - **防重复领取**：Redis Set 记录用户已领取关系
+  - **每人限领**：支持 perUserLimit 配置
+  - 优惠券 CRUD，修改自动同步 Redis
+  - 支持 4000 万用户规模
+
 ## 中间件端口汇总
 
 | 中间件 | 端口 | 用途 |
 |--------|------|------|
 | MySQL | 3306 | 所有业务数据库 |
-| Redis | 6379 | 商品缓存 |
+| Redis | 6379 | 商品缓存、优惠券库存 |
 | Kafka | 9092 | Canal binlog 消息 |
 | RocketMQ Name Server | 9876 | 事务消息 / 延迟消息 |
 | Sentinel Dashboard | 8080 | 流量监控面板 |
@@ -158,6 +173,7 @@ javaMall
 | logistics-server | — | 8888 | Netty TCP 网关 |
 | logistics-simulator | — | — | TCP 客户端 |
 | notification-service | 8015 | — | 模板通知 |
+| marketing-service | 8016 | — | 营销抢券 |
 
 ## 数据库
 
@@ -168,6 +184,7 @@ javaMall
 | `freshmart_payment` | payment-service | 账户表 + 转账记录表 |
 | `freshmart_refund` | refund-service | 退款申请表 + Flowable 引擎表 |
 | `freshmart_logistics` | logistics-server | 物流轨迹表 |
+| `freshmart_marketing` | marketing-service | 优惠券模板表 + 用户优惠券表 |
 
 ## 快速开始
 

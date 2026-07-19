@@ -26,6 +26,7 @@
         <module>logistics-server</module>
         <module>logistics-simulator</module>
         <module>notification-service</module>
+        <module>marketing-service</module>
     </modules>
 
     <properties>
@@ -49,6 +50,7 @@
         <!-- 工具库 -->
         <fastjson.version>1.2.83</fastjson.version>
         <netty.version>4.1.100.Final</netty.version>
+        <redisson.version>3.23.5</redisson.version>
     </properties>
 
     <!--
@@ -137,6 +139,13 @@
                 <groupId>com.alibaba.cloud</groupId>
                 <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
                 <version>${spring-cloud-alibaba.version}</version>
+            </dependency>
+
+            <!-- Redisson 分布式锁 -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson-spring-boot-starter</artifactId>
+                <version>${redisson.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
