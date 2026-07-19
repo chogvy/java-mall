@@ -1,0 +1,76 @@
+1. 启动流程
+curl -X POST "http://localhost:8080/api/flow/start" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "applyUser": "张三",
+    "managerUser": "李四",
+    "days": 3,
+    "reason": "休假"
+  }'
+
+  {
+    "code": 200,
+    "message": "流程启动成功",
+    "processInstanceId": "12345"
+  }
+
+  2. 查询张三的待办任务
+curl -X GET "http://localhost:8080/api/flow/tasks/张三"
+
+{
+  "code": 200,
+  "tasks": [
+    {
+      "taskId": "67890",
+      "name": "提交请假申请",
+      "assignee": "张三",
+      "createTime": "2024-01-15T10:30:00",
+      "processInstanceId": "12345"
+    }
+  ],
+  "count": 1
+}
+
+3. 张三完成任务（提交申请）
+# 使用上面返回的 taskId
+curl -X POST "http://localhost:8080/api/flow/complete" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "taskId": "67890",
+    "assignee": "张三",
+    "approved": true,
+    "comment": "提交请假申请"
+  }'
+
+4. 查询李四的待办任务
+curl -X GET "http://localhost:8080/api/flow/tasks/李四"
+
+5. 李四审批
+
+curl -X POST "http://localhost:8080/api/flow/complete" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "taskId": "上面查询到的李四的任务ID",
+    "assignee": "李四",
+    "approved": true,
+    "comment": "同意请假"
+  }'
+
+
+6. 查询历史
+curl -X GET "http://localhost:8080/api/flow/history"
+
+
+7. 查询状态
+curl -X GET "http://localhost:8080/api/flow/status"
+
+{
+  "database": "H2",
+  "code": 200,
+  "runningProcessCount": 1,
+  "flowableVersion": "6.8.1"
+}
+
+
+
+

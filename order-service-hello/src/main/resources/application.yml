@@ -1,0 +1,102 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: order-service-hello
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://192.168.0.100:3306/test_order?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+
+  cloud:
+    sentinel:
+      enabled: true
+      transport:
+        dashboard: 192.168.0.100:8080
+        port: 8719
+      datasource:
+        # 流控规则数据源
+        flow:
+          nacos:
+            server-addr: ${nacos.server-addr:127.0.0.1:8848}
+            username: ${nacos.username:nacos}
+            password: ${nacos.password:nacos}
+            namespace: ${nacos.namespace:fff79f11-e20c-4e24-984a-bb4afc5ce10d}
+            data-id: ${spring.application.name}-flow-rules
+            group-id: ${nacos.group:SENTINEL_GROUP}
+            data-type: json
+            rule-type: flow
+
+        # 熔断降级规则数据源
+        degrade:
+          nacos:
+            server-addr: ${nacos.server-addr:127.0.0.1:8848}
+            username: ${nacos.username:nacos}
+            password: ${nacos.password:nacos}
+            namespace: ${nacos.namespace:fff79f11-e20c-4e24-984a-bb4afc5ce10d}
+            data-id: ${spring.application.name}-degrade-rules
+            group-id: ${nacos.group:SENTINEL_GROUP}
+            data-type: json
+            rule-type: degrade
+
+        # 热点参数规则数据源
+        param-flow:
+          nacos:
+            server-addr: ${nacos.server-addr:127.0.0.1:8848}
+            username: ${nacos.username:nacos}
+            password: ${nacos.password:nacos}
+            namespace: ${nacos.namespace:fff79f11-e20c-4e24-984a-bb4afc5ce10d}
+            data-id: ${spring.application.name}-param-flow-rules
+            group-id: ${nacos.group:SENTINEL_GROUP}
+            data-type: json
+            rule-type: param-flow
+
+# Nacos配置
+nacos:
+  server-addr: 192.168.0.100:8848
+  namespace: fff79f11-e20c-4e24-984a-bb4afc5ce10d
+  group: SENTINEL_GROUP
+  username: nacos
+  password: nacos
+
+# MyBatis Plus配置
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+  mapper-locations: classpath*:mapper/**/*.xml
+
+# RocketMQ配置
+rocketmq:
+  name-server: 192.168.0.100:9876
+  producer:
+    group: order-service-hello-producer-group
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
+    retry-next-server: true
+  consumer:
+    group: order-consumer-group
+    pull-batch-size: 32
+    # 添加以下配置
+    consume-mode: ORDERLY  # 或 CONCURRENTLY，顺序消费模式支持手动提交
+    consume-timeout: 300000  # 消费超时时间(ms)
+
+# Actuator配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,sentinel
+  endpoint:
+    health:
+      show-details: always
+
+# 日志级别，便于观察消息发送和消费
+logging:
+  level:
+    com.example: DEBUG
+    org.apache.rocketmq: INFO

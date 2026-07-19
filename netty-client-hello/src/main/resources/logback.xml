@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- 控制台输出 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} -- %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 根日志级别 - 不要使用条件判断和 if 标签 -->
+    <root level="DEBUG">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <!-- 你的包 -->
+    <logger name="com.example.demo" level="DEBUG"/>
+
+    <!-- Netty 内部日志 -->
+    <logger name="io.netty" level="WARN"/>
+</configuration>

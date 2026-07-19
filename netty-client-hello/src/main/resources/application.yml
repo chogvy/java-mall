@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: netty-client-hello
+
+# Netty 客户端配置
+netty:
+  client:
+    host: localhost
+    port: 8888
+    device-id: 12345
+
+logging:
+  level:
+    com.example: INFO

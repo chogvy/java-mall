@@ -1,0 +1,38 @@
+-- =====================================================
+-- 5. 验证 MySQL binlog 配置
+-- =====================================================
+
+-- 5.1 查看是否开启 binlog
+SHOW VARIABLES LIKE 'log_bin%';
+
+-- 5.2 查看 binlog 格式（必须是 ROW）
+SHOW VARIABLES LIKE 'binlog_format';
+
+-- 5.3 查看当前 binlog 文件及位置
+SHOW MASTER STATUS;
+
+-- 5.4 查看所有 binlog 相关配置
+SHOW VARIABLES LIKE '%binlog%';
+
+-- =====================================================
+-- 6. 如果 binlog 未开启，需要在 my.cnf 或 my.ini 中添加以下配置
+-- =====================================================
+/*
+[mysqld]
+# 开启 binlog
+log-bin=mysql-bin
+# 设置 binlog 格式为 ROW（关键）
+binlog-format=ROW
+# 设置 server_id（必须唯一）
+server_id=1
+# 设置 binlog 保留天数（可选）
+expire_logs_days=7
+# 设置最大 binlog 文件大小（可选）
+max_binlog_size=100M
+
+# 重启 MySQL 服务使配置生效
+# Linux: sudo systemctl restart mysql
+# Windows: net stop mysql && net start mysql
+# Mac: sudo brew services restart mysql
+*/
+
