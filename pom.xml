@@ -21,6 +21,7 @@
         <module>product-service</module>
         <module>order-service</module>
         <module>payment-service</module>
+        <module>portal-service</module>
         <module>refund-service</module>
         <module>logistics-server</module>
         <module>logistics-simulator</module>

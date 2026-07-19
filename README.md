@@ -6,6 +6,7 @@
 
 ```
 javaMall
+├── portal-service        # 前端门户 — Thymeleaf 页面 + OpenFeign 调用后端
 ├── product-service       # 商品服务 — CRUD + Canal 实时缓存同步
 ├── order-service         # 订单服务 — RocketMQ 事务消息 + 库存乐观锁
 ├── payment-service       # 支付服务 — Sentinel 流控/熔断/降级演示
@@ -37,7 +38,21 @@ javaMall
 
 ## 微服务概览
 
-### 1. 商品服务 (product-service)
+### 1. 前端门户 (portal-service)
+
+- **端口**: `8014`
+- **中间件**: Nacos、OpenFeign、Thymeleaf
+- **数据库**: 无
+- **核心功能**:
+  - 商品列表首页 (`/`)
+  - 商品详情页 (`/product/{id}`)
+  - 确认订单页 → 调用 order-service 创建订单
+  - 支付页面 → 调用 payment-service 处理支付
+  - 下单成功 / 支付结果展示
+  - 购物车页面
+  - 通过 OpenFeign + Nacos 调用后端微服务（product-service / order-service / payment-service）
+
+### 2. 商品服务 (product-service)
 
 - **端口**: `8010`
 - **中间件**: MySQL、Redis、Kafka（Canal 同步）
@@ -133,6 +148,7 @@ javaMall
 
 | 服务 | HTTP 端口 | TCP 端口 | 说明 |
 |------|-----------|----------|------|
+| portal-service | 8014 | — | Thymeleaf 前端页面 |
 | product-service | 8010 | — | 商品 CRUD |
 | order-service | 8011 | — | 订单 + 事务消息 |
 | payment-service | 8012 | — | 支付 + Sentinel |
@@ -191,6 +207,9 @@ mvn -pl logistics-simulator spring-boot:run
 
 # 3. 通知服务
 mvn -pl notification-service spring-boot:run
+
+# 4. 前端门户（访问 http://localhost:8014）
+mvn -pl portal-service spring-boot:run
 ```
 
 ### 5. 接口测试
@@ -240,40 +259,43 @@ mvn -pl notification-service test
 ## 业务架构图
 
 ```
-                    ┌──────────────┐
-                    │   Nacos      │  服务注册 / 配置中心
-                    └──────┬───────┘
-                           │
-  ┌────────────┬───────────┼───────────┬────────────┐
-  │            │           │           │            │
-  ▼            ▼           ▼           ▼            ▼
-┌──────┐  ┌──────┐   ┌──────────┐ ┌──────┐   ┌──────────┐
-│Product│  │Order │   │ Payment  │ │Refund│   │Notification│
-│Service│  │Service│  │ Service  │ │Service│  │ Service   │
-│ :8010 │  │ :8011 │  │  :8012   │ │ :8013 │  │  :8015    │
-└──┬───┘  └──┬───┘   └────┬─────┘ └──┬───┘   └─────┬─────┘
-   │         │             │          │              │
-   │    ┌────┴────┐        │     ┌────┴────┐   ┌────┴────┐
-   │    │RocketMQ │        │     │Flowable │   │RocketMQ │
-   │    │事务消息  │        │     │工作流   │   │Consumer │
-   │    └─────────┘        │     └─────────┘   └─────────┘
-   │                       │
-   │                  ┌────┴────┐
-   │                  │Sentinel │
-   │                  │流控熔断  │
-   │                  └─────────┘
-   │
-   ▼
-┌──────────────────────────────────────┐
-│  Canal → Kafka → Redis Cache Sync   │
-│  (MySQL Binlog 实时同步 Redis 缓存)   │
-└──────────────────────────────────────┘
-
-┌─────────────────┐       ┌──────────────────┐
-│ Logistics Server│◄──────│Logistics Simulator│
-│  Netty :8888    │ TCP   │  (Rider Client)  │
-│  位置入库→Kafka  │       │  GPS模拟上报      │
-└─────────────────┘       └──────────────────┘
+                         ┌──────────────┐
+                         │   Nacos      │  服务注册 / 配置中心
+                         └──────┬───────┘
+                                │
+         ┌──────────────────────┼──────────────────────┐
+         │                      │                      │
+         ▼                      ▼                      ▼
+   ┌──────────┐   ┌──────────┬──────────┬──────────┬──────────┐
+   │  Portal  │   │ Product  │  Order   │ Payment  │  Refund  │
+   │  Service │   │ Service  │ Service  │ Service  │ Service  │
+   │  :8014   │   │  :8010   │  :8011   │  :8012   │  :8013   │
+   └────┬─────┘   └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘
+        │              │            │            │            │
+        │ Feign调用 ───┴────────────┴────────────┘            │
+        │ (调用商品/订单/支付服务)                               │
+        │                                                      │
+        │         ┌──────────┐                    ┌──────────┐ │
+        │         │Notification│                  │ Flowable │ │
+        │         │ Service   │                    │ 工作流   │ │
+        │         │  :8015    │                    └──────────┘ │
+        │         └─────┬─────┘                                  │
+        │               │                                        │
+        │          ┌────┴────┐                                   │
+        │          │RocketMQ │                                   │
+        │          │Consumer │                                   │
+        │          └─────────┘                                   │
+        │                                                        │
+        │    ┌──────────────────────────────────────┐            │
+        │    │  Canal → Kafka → Redis Cache Sync   │            │
+        │    │  (MySQL Binlog 实时同步 Redis 缓存)   │            │
+        │    └──────────────────────────────────────┘            │
+        │
+   ┌────┴────────────┐       ┌──────────────────┐
+   │ Logistics Server│◄──────│Logistics Simulator│
+   │  Netty :8888    │ TCP   │  (Rider Client)  │
+   │  位置入库→Kafka  │       │  GPS模拟上报      │
+   └─────────────────┘       └──────────────────┘
 ```
 
 ## 项目特点
