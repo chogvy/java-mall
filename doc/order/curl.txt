@@ -1,0 +1,13 @@
+# 触发无限循环问题（单个线程）
+curl http://localhost:8081/api/cpu/infinite-loop
+
+# 触发正则回溯问题（5个线程）
+curl http://localhost:8081/api/cpu/regex-backtrack
+
+# 触发死循环计算问题
+curl http://localhost:8081/api/cpu/dead-loop
+
+# 触发所有问题（4个死循环+正则回溯，最严重）
+curl http://localhost:8081/api/cpu/all-problems
+
+
