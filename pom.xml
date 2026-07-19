@@ -16,26 +16,15 @@
     <artifactId>javaMall</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>javaMall</name>
-    <description>Java Mall 微服务商城 — 父工程，统一管理所有服务模块</description>
 
-    <!-- 模块列表：新增微服务时，在此添加 <module>xxx</module> 即可 -->
     <modules>
-        <!-- 业务服务 -->
-        <module>order-service-hello</module>
-
-        <!-- 模板引擎示例 -->
-        <module>velocity-hello</module>
-        <module>freemarker-hello</module>
-        <module>thymeleaf-hello</module>
-
-        <!-- 工作流 -->
-        <module>flowable-hello</module>
-
-        <!-- 中间件 & 网络 -->
-        <module>canal-hello</module>
-        <module>netty-client-hello</module>
-        <module>netty-server-hello</module>
+        <module>product-service</module>
+        <module>order-service</module>
+        <module>payment-service</module>
+        <module>refund-service</module>
+        <module>logistics-server</module>
+        <module>logistics-simulator</module>
+        <module>notification-service</module>
     </modules>
 
     <properties>
@@ -140,6 +129,24 @@
                 <groupId>io.netty</groupId>
                 <artifactId>netty-all</artifactId>
                 <version>${netty.version}</version>
+            </dependency>
+
+            <!-- OpenFeign（portal-service 调用其他微服务） -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-openfeign</artifactId>
+            </dependency>
+
+            <!-- LoadBalancer（Feign + Nacos 需要，Spring Cloud 2021.x 替代 Ribbon） -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+            </dependency>
+
+            <!-- Nacos 服务发现 -->
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
             </dependency>
         </dependencies>
     </dependencyManagement>

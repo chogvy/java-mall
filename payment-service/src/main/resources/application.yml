@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: payment-service
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    sentinel:
+      transport:
+        dashboard: localhost:8080
+        port: 8719
+      datasource:
+         flow:
+           nacos:
+             server-addr: localhost:8848
+             dataId: payment-service-flow-rules
+             groupId: DEFAULT_GROUP
+             ruleType: flow
+
+server:
+  port: 8012
+
+logging:
+  level:
+    com.freshmart: DEBUG

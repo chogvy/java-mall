@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: logistics-simulator
+
+netty:
+  server:
+    host: localhost
+    port: 8888
+    rider-id: 10086
+
+logging:
+  level:
+    com.freshmart: DEBUG

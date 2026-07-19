@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>电子发票</title></head>
+<body style="font-family: 'Microsoft YaHei',sans-serif;padding:20px;">
+<div style="max-width:600px;margin:0 auto;border:1px solid #ddd;padding:30px;">
+    <h2 style="text-align:center;">FreshMart 电子发票</h2>
+    <p><strong>发票号：</strong>$invoiceNo</p>
+    <p><strong>订单号：</strong>$orderNo</p>
+    <p><strong>开票日期：</strong>$issueDate</p>
+    <p><strong>税号：</strong>$taxNo</p>
+    <hr>
+    <h3>商品清单：</h3>
+    <ul>
+    #foreach($item in $productList)
+        <li>$item</li>
+    #end
+    </ul>
+    <p style="font-size:18px;color:#f44336;"><strong>合计金额：</strong>$totalAmount</p>
+    <hr>
+    <p style="color:#666;font-size:12px;">本发票由 FreshMart 电子发票系统自动生成</p>
+</div>
+</body>
+</html>

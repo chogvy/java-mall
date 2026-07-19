@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://www.flowable.org/processdef">
+
+    <process id="refundApproval" name="退款审批流程" isExecutable="true">
+
+        <!-- 开始节点 -->
+        <startEvent id="startEvent" name="开始"/>
+
+        <sequenceFlow id="flow1" sourceRef="startEvent" targetRef="customerServiceTask"/>
+
+        <!-- 客服审核 -->
+        <userTask id="customerServiceTask" name="客服审核" flowable:assignee="${customerService}"/>
+
+        <sequenceFlow id="flow2" sourceRef="customerServiceTask" targetRef="amountGateway"/>
+
+        <!-- 金额判断网关 -->
+        <exclusiveGateway id="amountGateway" name="退款金额判断"/>
+
+        <sequenceFlow id="flow3" sourceRef="amountGateway" targetRef="supervisorTask">
+            <conditionExpression xsi:type="tFormalExpression">${refundAmount &gt; 500}</conditionExpression>
+        </sequenceFlow>
+
+        <sequenceFlow id="flow4" sourceRef="amountGateway" targetRef="financeTask">
+            <conditionExpression xsi:type="tFormalExpression">${refundAmount &lt;= 500}</conditionExpression>
+        </sequenceFlow>
+
+        <!-- 主管审批 -->
+        <userTask id="supervisorTask" name="主管审批" flowable:assignee="${supervisor}"/>
+
+        <sequenceFlow id="flow5" sourceRef="supervisorTask" targetRef="financeTask"/>
+
+        <!-- 财务退款 -->
+        <userTask id="financeTask" name="财务退款" flowable:assignee="${finance}"/>
+
+        <sequenceFlow id="flow6" sourceRef="financeTask" targetRef="endEvent"/>
+
+        <!-- 结束节点 -->
+        <endEvent id="endEvent" name="结束"/>
+
+    </process>
+</definitions>
