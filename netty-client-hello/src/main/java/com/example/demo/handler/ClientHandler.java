@@ -1,6 +1,5 @@
 package com.example.demo.handler;
 
-import com.example.demo.client.IotClient;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.timeout.IdleState;
@@ -17,54 +16,33 @@ public class ClientHandler extends SimpleChannelInboundHandler<String> {
     private static final Logger log = LoggerFactory.getLogger(ClientHandler.class);
     
     private final int deviceId;
-    private final IotClient client;
     private final Random random = new Random();
-    
-    // 重连相关
-    private int reconnectAttempts = 0;
-    private static final int MAX_RECONNECT_ATTEMPTS = 10;
-    private static final int RECONNECT_DELAY_SECONDS = 5;
-    
+
     // 定时任务
     private ScheduledFuture<?> heartbeatTask;
     private ScheduledFuture<?> dataSendTask;
-    
-    public ClientHandler(int deviceId, IotClient client) {
+
+    public ClientHandler(int deviceId) {
         this.deviceId = deviceId;
-        this.client = client;
     }
     
     @Override
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         log.info("设备[{}] 已连接到服务器: {}", deviceId, ctx.channel().remoteAddress());
-        reconnectAttempts = 0;  // 重置重连计数
-        
+
         // 启动心跳任务
         startHeartbeatTask(ctx);
         // 启动数据发送任务
         startDataSendTask(ctx);
-
-        log.info("会执行到这里吗？");
     }
     
     @Override
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
         log.warn("设备[{}] 与服务器断开连接", deviceId);
-        
+
         // 取消定时任务
         cancelTasks();
-        
-        // 触发断线重连
-        if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
-            reconnectAttempts++;
-            log.info("设备[{}] 第{}/{}次尝试重连，{}秒后开始...", 
-                    deviceId, reconnectAttempts, MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY_SECONDS);
-            
-            // 延迟后重连
-            ctx.executor().schedule(client::reconnect, RECONNECT_DELAY_SECONDS, TimeUnit.SECONDS);
-        } else {
-            log.error("设备[{}] 已达到最大重连次数({})，不再自动重连", deviceId, MAX_RECONNECT_ATTEMPTS);
-        }
+        // 重连由 IotClient.connect() 循环负责，这里只做清理
     }
     
     @Override

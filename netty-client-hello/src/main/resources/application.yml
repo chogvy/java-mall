@@ -2,9 +2,9 @@ spring:
   application:
     name: netty-client-hello
 
-# Netty 客户端配置
+# 要连接的服务端配置
 netty:
-  client:
+  server:
     host: localhost
     port: 8888
     device-id: 12345
