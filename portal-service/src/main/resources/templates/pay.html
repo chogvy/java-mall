@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">支付</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .header { background: linear-gradient(135deg, #2d8a4e, #1a6b35); color: #fff; padding: 16px 24px; }
+        .container { max-width: 500px; margin: 40px auto; padding: 0 16px; }
+        .card { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); text-align: center; }
+        .card h2 { font-size: 20px; margin-bottom: 24px; }
+        .amount { font-size: 36px; color: #e53935; font-weight: 700; margin-bottom: 24px; }
+        .amount::before { content: '¥'; font-size: 20px; }
+        .info { font-size: 13px; color: #888; margin-bottom: 8px; }
+        .btn { display: inline-block; padding: 14px 48px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .btn-primary { background: #2d8a4e; color: #fff; }
+        .btn-primary:hover { background: #1a6b35; }
+        .back-link { display: block; margin-top: 16px; font-size: 14px; color: #2d8a4e; text-decoration: none; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="header"><h1>🥬 FreshMart</h1></div>
+    <div class="container">
+        <div class="card">
+            <h2>💳 支付确认</h2>
+            <div class="info">订单号: <span th:text="${orderId}">1</span></div>
+            <div class="amount" th:text="${amount}">39.80</div>
+            <form th:action="@{/pay}" method="post">
+                <input type="hidden" name="orderId" th:value="${orderId}">
+                <input type="hidden" name="amount" th:value="${amount}">
+                <button type="submit" class="btn btn-primary">确认支付</button>
+            </form>
+        </div>
+        <a href="/" class="back-link">← 返回首页</a>
+    </div>
+</body>
+</html>
