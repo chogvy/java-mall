@@ -1,6 +1,11 @@
 spring:
   application:
     name: payment-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/freshmart_payment?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf-8
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
   cloud:
     nacos:
       discovery:
@@ -18,6 +23,10 @@ spring:
              dataId: payment-service-flow-rules
              groupId: DEFAULT_GROUP
              ruleType: flow
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 server:
   port: 8012

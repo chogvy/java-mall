@@ -79,12 +79,14 @@ javaMall
 ### 3. 支付服务 (payment-service)
 
 - **端口**: `8012`
-- **中间件**: Sentinel（控制台 + Nacos 数据源）、Nacos
-- **数据库**: 无
+- **中间件**: MySQL、Sentinel（控制台 + Nacos 数据源）、Nacos
+- **数据库**: `freshmart_payment`
 - **核心功能**:
   - 支付接口（模拟 30% 失败 / 55% 慢调用 / 15% 成功）
   - **Sentinel 流控**：QPS 限流
   - **Sentinel 熔断降级**：慢调用比例 / 异常比例熔断
+  - **高并发转账**：乐观锁 CAS 更新 + 自动重试，保证余额一致性
+  - 转账记录持久化，流水可追溯
   - BlockHandler 流控兜底 + Fallback 业务异常降级
   - 规则持久化至 Nacos（`payment-service-flow-rules`）
 
@@ -163,6 +165,7 @@ javaMall
 |--------|----------|------|
 | `freshmart_product` | product-service | 商品表 |
 | `freshmart_order` | order-service | 订单表 + 库存表 + 事务消息表 + 死信消息表 |
+| `freshmart_payment` | payment-service | 账户表 + 转账记录表 |
 | `freshmart_refund` | refund-service | 退款申请表 + Flowable 引擎表 |
 | `freshmart_logistics` | logistics-server | 物流轨迹表 |
 
