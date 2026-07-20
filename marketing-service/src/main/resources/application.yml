@@ -28,3 +28,13 @@ server:
 logging:
   level:
     com.freshmart.marketing: DEBUG
+
+xxl:
+  job:
+    admin:
+      addresses: http://127.0.0.1:8089/xxl-job-admin
+    executor:
+      appname: freshmart-marketing-executor
+      port: 9999
+      logpath: ./logs/xxl-job
+      logretentiondays: 30
