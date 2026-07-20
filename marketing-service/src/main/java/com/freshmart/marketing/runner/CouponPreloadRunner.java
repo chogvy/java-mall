@@ -7,6 +7,8 @@ import com.freshmart.marketing.mapper.UserCouponMapper;
 import com.freshmart.marketing.service.CouponService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
@@ -18,12 +20,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 服务启动后预热数据到 Redis:
  * 1. 优惠券模板（coupon 表）— 几百条，全量加载
  * 2. 用户优惠券领取记录（user_coupon 表）— 4000 万用户，分批 + 多线程加载
+ *
+ * 使用 Redisson 分布式锁，防止多实例重复预热。
  */
 @Slf4j
 @Component
@@ -34,6 +39,7 @@ public class CouponPreloadRunner implements CommandLineRunner {
     private final UserCouponMapper userCouponMapper;
     private final CouponService couponService;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final RedissonClient redissonClient;
 
     /** 每批次查询 MySQL 的记录数 */
     private static final int DB_PAGE_SIZE = 5000;
@@ -41,14 +47,31 @@ public class CouponPreloadRunner implements CommandLineRunner {
     private static final int REDIS_BATCH_SIZE = 500;
 
     private static final String USER_COUPONS_KEY = "user:coupons:";
+    private static final String PRELOAD_LOCK_KEY = "preload:coupon";
+    private static final long LOCK_HOLD_SECONDS = 300;
 
     @Override
     public void run(String... args) {
-        // 1. 预热优惠券模板
-        preloadCouponTemplates();
+        RLock lock = redissonClient.getLock(PRELOAD_LOCK_KEY);
+        try {
+            if (!lock.tryLock(0, LOCK_HOLD_SECONDS, TimeUnit.SECONDS)) {
+                log.info("其他实例已执行优惠券预热，跳过");
+                return;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
 
-        // 2. 预热用户优惠券
-        preloadUserCoupons();
+        try {
+            // 1. 预热优惠券模板
+            preloadCouponTemplates();
+
+            // 2. 预热用户优惠券
+            preloadUserCoupons();
+        } catch (Exception e) {
+            log.error("优惠券预热失败", e);
+        }
     }
 
     /** 预热优惠券模板（几百条，快速完成） */
@@ -121,14 +144,13 @@ public class CouponPreloadRunner implements CommandLineRunner {
 
     /** Pipeline 批量写入 Redis: user:coupons:{userId} → Set<couponId> */
     private void batchWriteToRedis(List<UserCoupon> list) {
-        // 按 userId 分组
         Map<Long, List<Long>> userCouponMap = new HashMap<>();
         for (UserCoupon uc : list) {
             userCouponMap.computeIfAbsent(uc.getUserId(), k -> new ArrayList<>())
                     .add(uc.getCouponId());
         }
 
-        List<Object> pipelineResults = redisTemplate.executePipelined(
+        redisTemplate.executePipelined(
                 (org.springframework.data.redis.connection.RedisConnection connection) -> {
                     int batch = 0;
                     for (Map.Entry<Long, List<Long>> entry : userCouponMap.entrySet()) {
