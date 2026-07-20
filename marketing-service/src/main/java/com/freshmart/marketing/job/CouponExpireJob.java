@@ -32,6 +32,7 @@ public class CouponExpireJob {
 
     @XxlJob("couponExpireJob")
     public void execute() {
+        log.info("xxl-job 开始执行定时任务 couponExpireJob");
         int shardIndex = XxlJobHelper.getShardIndex();
         int shardTotal = XxlJobHelper.getShardTotal();
 

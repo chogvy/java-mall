@@ -32,10 +32,11 @@ logging:
 xxl:
   job:
     admin:
-      addresses: http://127.0.0.1:8083/xxl-job-admin
-    accessToken: default_token
+      addresses: http://127.0.0.1:8083/xxl-job-admin  #xxl-job-admin的后台地址
+    accessToken: default_token #如果安装的时候没有配置，则默认是这个地址
     executor:
-      appname: freshmart-marketing-executor
-      port: 9999
+      appname: freshmart-marketing-executor #配置在xxl-job-admin的后台的执行器app的名称
+      port: 9999 #xxl-job-admin监听的本服务上的端口
       logpath: ./logs/xxl-job
       logretentiondays: 30
+    # 注册地址： http://192.168.0.102:9999/ 使用自动注册的方式，这个地址会在服务启动自动注册上去。
