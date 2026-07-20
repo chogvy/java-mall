@@ -25,6 +25,9 @@ public class XxlJobConfig {
     @Value("${xxl.job.executor.logretentiondays}")
     private int logretentiondays;
 
+    @Value("${xxl.job.accessToken:}")
+    private String accessToken;
+
     @Bean
     public XxlJobSpringExecutor xxlJobSpringExecutor() {
         log.info(">>>>>>>>>>> xxl-job executor init: appname={}, admin={}",
@@ -35,6 +38,7 @@ public class XxlJobConfig {
         executor.setPort(port);
         executor.setLogPath(logpath);
         executor.setLogRetentionDays(logretentiondays);
+        executor.setAccessToken(accessToken);
         return executor;
     }
 }

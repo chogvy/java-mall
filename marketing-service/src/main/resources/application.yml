@@ -32,7 +32,8 @@ logging:
 xxl:
   job:
     admin:
-      addresses: http://127.0.0.1:8089/xxl-job-admin
+      addresses: http://127.0.0.1:8083/xxl-job-admin
+    accessToken: default_token
     executor:
       appname: freshmart-marketing-executor
       port: 9999
