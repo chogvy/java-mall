@@ -2,6 +2,7 @@ package com.freshmart.marketing.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.freshmart.common.ThreadPoolUtil;
 import com.freshmart.marketing.dto.GrabResult;
 import com.freshmart.marketing.entity.Coupon;
 import com.freshmart.marketing.entity.UserCoupon;
@@ -117,7 +118,7 @@ public class CouponService extends ServiceImpl<CouponMapper, Coupon> {
     }
 
     private void asyncPersistUserCoupon(Long userId, Long couponId, String couponName) {
-        new Thread(() -> {
+        ThreadPoolUtil.execute(() -> {
             try {
                 UserCoupon uc = new UserCoupon();
                 uc.setUserId(userId);
@@ -133,7 +134,7 @@ public class CouponService extends ServiceImpl<CouponMapper, Coupon> {
             } catch (Exception e) {
                 log.error("持久化用户优惠券失败: userId={}, couponId={}", userId, couponId, e);
             }
-        }, "coupon-persist-" + couponId).start();
+        });
     }
 
     // ==================== 优惠券管理 ====================

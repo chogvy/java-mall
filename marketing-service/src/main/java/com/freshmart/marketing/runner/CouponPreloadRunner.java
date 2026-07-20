@@ -11,11 +11,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
+import com.freshmart.common.ThreadPoolUtil;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.*;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -37,8 +39,6 @@ public class CouponPreloadRunner implements CommandLineRunner {
     private static final int DB_PAGE_SIZE = 5000;
     /** Redis Pipeline 每批写入条数 */
     private static final int REDIS_BATCH_SIZE = 500;
-    /** 并行加载线程数 */
-    private static final int LOAD_THREADS = 8;
 
     private static final String USER_COUPONS_KEY = "user:coupons:";
 
@@ -86,19 +86,13 @@ public class CouponPreloadRunner implements CommandLineRunner {
         }
         log.info("待预热用户优惠券总记录数: {}", totalCount);
 
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(
-                LOAD_THREADS, LOAD_THREADS, 60, TimeUnit.SECONDS,
-                new LinkedBlockingQueue<>(LOAD_THREADS * 2),
-                new ThreadPoolExecutor.CallerRunsPolicy()
-        );
-
         AtomicLong loadedCount = new AtomicLong(0);
         long totalPages = (totalCount + DB_PAGE_SIZE - 1) / DB_PAGE_SIZE;
         CountDownLatch latch = new CountDownLatch((int) totalPages);
 
         for (long offset = 0; offset < totalCount; offset += DB_PAGE_SIZE) {
             final long currentOffset = offset;
-            executor.submit(() -> {
+            ThreadPoolUtil.execute(() -> {
                 try {
                     List<UserCoupon> page = userCouponMapper.selectByPage(currentOffset, DB_PAGE_SIZE);
                     batchWriteToRedis(page);
@@ -120,7 +114,6 @@ public class CouponPreloadRunner implements CommandLineRunner {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        executor.shutdown();
 
         log.info("========== 用户优惠券预热完成: {} 条, 耗时 {} ms ==========",
                 loadedCount.get(), System.currentTimeMillis() - start);

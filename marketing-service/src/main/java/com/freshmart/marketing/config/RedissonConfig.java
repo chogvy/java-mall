@@ -19,12 +19,16 @@ public class RedissonConfig {
     @Value("${spring.redis.password:}")
     private String redisPassword;
 
+    @Value("${spring.redis.database:0}")
+    private int database;
+
     @Bean(destroyMethod = "shutdown")
     public RedissonClient redissonClient() {
         Config config = new Config();
         config.useSingleServer()
                 .setAddress("redis://" + redisHost + ":" + redisPort)
                 .setPassword(redisPassword)
+                .setDatabase(database)
                 .setConnectionPoolSize(64)
                 .setConnectionMinimumIdleSize(16);
         return Redisson.create(config);
